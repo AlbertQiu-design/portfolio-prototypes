@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SeaGuide — Interactive Prototype</title>
+<style>
+  :root {
+    --navy: #092944;
+    --teal: #1D6E96;
+    --sky: #E7F3FA;
+    --card: #FFFFFF;
+    --muted: #5A7184;
+    --accent: #F4B942;
+    --safe: #1F8A5B;
+    --warn: #D97706;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Roboto", "Inter", sans-serif; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(165deg, #E8F5FC 0%, #F4F9FC 55%, #FAF6EE 100%);
+    color: var(--navy);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 40px;
+  }
+  header {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand h1 { font-size: 24px; font-weight: 800; color: var(--navy); letter-spacing: -0.02em; }
+  .brand p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .pill-badge {
+    background: #DCEEF8;
+    color: #0E4D71;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  .workspace {
+    width: 100%;
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+  @media (max-width: 820px) {
+    .workspace { grid-template-columns: 1fr; justify-items: center; }
+  }
+
+  /* Child Armband Panel */
+  .armband-panel {
+    background: rgba(255,255,255,0.88);
+    backdrop-filter: blur(10px);
+    border: 1px solid #D4E6F1;
+    border-radius: 24px;
+    padding: 20px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 12px 30px rgba(9,41,68,0.07);
+  }
+  .section-tag {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--teal);
+    margin-bottom: 6px;
+  }
+  .armband-panel h2 { font-size: 18px; margin-bottom: 4px; }
+  .armband-panel .sub { font-size: 12.5px; color: var(--muted); margin-bottom: 16px; line-height: 1.45; }
+
+  .band-shell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 10px 0 16px;
+  }
+  .strap {
+    width: 24px;
+    height: 76px;
+    background: #2C5E80;
+    border-radius: 8px;
+  }
+  .band-screen {
+    flex: 1;
+    background: #EAF4FB;
+    border: 4px solid #163C5A;
+    border-radius: 22px;
+    padding: 14px 12px;
+    text-align: center;
+    position: relative;
+    transition: box-shadow 0.25s;
+  }
+  .band-screen.pulse {
+    box-shadow: 0 0 0 8px rgba(244, 185, 66, 0.35);
+  }
+  .led-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .led-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .led-dot span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--safe);
+    display: inline-block;
+  }
+  .led-dot.amber span { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+  .route-choices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 8px 0 12px;
+  }
+  .route-btn {
+    background: #fff;
+    border: 2px solid #C8DFEE;
+    border-radius: 12px;
+    padding: 8px 4px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy);
+    transition: all 0.15s;
+  }
+  .route-btn.active {
+    border-color: var(--teal);
+    background: #DCEEF8;
+  }
+  .route-btn svg { display: block; margin: 0 auto 4px; }
+
+  .band-cta {
+    background: #174B6E;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .band-cta:hover { background: #0E3754; }
+
+  .cue-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 12px 6px;
+  }
+  .cue-arrow { font-size: 34px; font-weight: 900; color: #174B6E; }
+  .cue-text strong { display: block; font-size: 20px; color: var(--navy); }
+  .cue-text span { font-size: 13px; color: var(--muted); }
+
+  .sim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .sim-btn {
+    flex: 1;
+    min-width: 120px;
+    background: #F1F7FB;
+    border: 1px solid #C5DCEB;
+    color: var(--navy);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sim-btn:hover { background: #E1F0F9; }
+  .sim-btn.warn { background: #FEF3C7; border-color: #F59E0B; color: #92400E; }
+
+  .feedback-log {
+    margin-top: 12px;
+    background: #F7FAFC;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* iPhone Parent App */
+  .phone-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .iphone {
+    width: 348px;
+    height: 700px;
+    background: #0F172A;
+    border-radius: 44px;
+    padding: 10px;
+    box-shadow: 0 24px 50px rgba(9,41,68,0.18);
+    display: flex;
+    flex-direction: column;
+  }
+  .iphone-screen {
+    flex: 1;
+    background: #F4F8FB;
+    border-radius: 35px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .notch {
+    width: 96px;
+    height: 22px;
+    background: #0F172A;
+    border-radius: 999px;
+    margin: 8px auto 0;
+    z-index: 5;
+  }
+  .screen-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 16px;
+  }
+  .app-brand { font-size: 11px; font-weight: 700; color: var(--teal); letter-spacing: 0.03em; }
+  .app-title { font-size: 24px; font-weight: 800; color: var(--navy); line-height: 1.15; margin: 2px 0 4px; }
+  .app-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+
+  .card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 4px 14px rgba(9,41,68,0.05);
+    margin-bottom: 12px;
+  }
+  .stat-big { font-size: 32px; font-weight: 800; color: var(--navy); }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .stat-item strong { display: block; font-size: 16px; color: var(--navy); }
+  .stat-item span { font-size: 11px; color: var(--muted); }
+
+  .list-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid #EEF4F8;
+    font-size: 13px;
+  }
+  .list-row:last-child { border-bottom: none; }
+  .primary-btn {
+    width: 100%;
+    background: #1B5E86;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 11px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .primary-btn:hover { background: #134868; }
+
+  /* Map & Comparison */
+  .map-box {
+    background: linear-gradient(180deg, #9BD7E8 0%, #63B6D4 55%, #E7D7B9 100%);
+    border-radius: 16px;
+    padding: 10px;
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .map-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--navy);
+    background: rgba(255,255,255,0.88);
+    border-radius: 8px;
+    padding: 5px 8px;
+    margin-top: 6px;
+  }
+  .rule-box {
+    background: #EDF7FC;
+    border-left: 3px solid var(--teal);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+    margin-top: 10px;
+    display: none;
+  }
+  .rule-box.show { display: block; }
+
+  /* Family Review Cards */
+  .review-hero {
+    background: linear-gradient(135deg, #0E5A8A, #2596C9);
+    color: #fff;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .review-hero h3 { font-size: 18px; }
+  .review-hero p { font-size: 11px; opacity: 0.88; margin-top: 2px; }
+  .progress-dots { display: flex; gap: 6px; margin-bottom: 10px; }
+  .progress-dots span {
+    flex: 1; height: 4px; border-radius: 4px; background: #D5E4EE;
+  }
+  .progress-dots span.active { background: #1B5E86; }
+  .choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .choice-btn {
+    border: 1.5px solid #B8D4E6;
+    background: #F4F9FC;
+    color: var(--navy);
+    border-radius: 10px;
+    padding: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .choice-btn.selected { background: #1B5E86; color: #fff; border-color: #1B5E86; }
+
+  /* Bottom Tab Bar */
+  .tab-bar {
+    height: 58px;
+    background: #fff;
+    border-top: 1px solid #E3EDF4;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #7A91A3;
+    cursor: pointer;
+  }
+  .tab-btn.active { color: #1B5E86; }
+  .tab-btn span.ico { font-size: 16px; }
+
+  footer {
+    max-width: 960px;
+    margin-top: 22px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>SeaGuide · Interactive Prototype</h1>
+    <p>Adult-supervised water-safety education system (Simulated GPS demo · Not a rescue device)</p>
+  </div>
+  <div class="pill-badge">Portfolio Interactive Demo</div>
+</header>
+
+<div class="workspace">
+  <!-- LEFT: CHILD ARMBAND -->
+  <section class="armband-panel">
+    <div class="section-tag">Touchpoint 01 · Wearable</div>
+    <h2>Child Training Armband</h2>
+    <p class="sub">1. Plan a route on shore with parent → 2. Practice in controlled calm water with LED + haptic turn cues.</p>
+
+    <div class="band-shell">
+      <div class="strap"></div>
+      <div class="band-screen" id="bandScreen">
+        <div class="led-row">
+          <div class="led-dot" id="ledStatus"><span></span><b id="ledText">GPS Ready · Green LED</b></div>
+          <span id="bandModeTag">Shore Plan</span>
+        </div>
+
+        <!-- Step 1: Choose Route -->
+        <div id="bandPlanView">
+          <div style="font-size:13px;font-weight:800;margin-bottom:6px;">Choose a Route</div>
+          <div class="route-choices">
+            <button class="route-btn" data-route="Line" onclick="selectRoute(this)">
+              <svg width="36" height="22"><line x1="4" y1="14" x2="32" y2="8" stroke="#174B6E" stroke-width="2.5"/><circle cx="4" cy="14" r="3" fill="#174B6E"/><circle cx="32" cy="8" r="3" fill="#174B6E"/></svg>
+              Line
+            </button>
+            <button class="route-btn active" data-route="Triangle" onclick="selectRoute(this)">
+              <svg width="36" height="22"><polygon points="18,3 4,19 32,19" fill="none" stroke="#174B6E" stroke-width="2.2"/><circle cx="18" cy="3" r="2.5" fill="#174B6E"/><circle cx="4" cy="19" r="2.5" fill="#174B6E"/><circle cx="32" cy="19" r="2.5" fill="#174B6E"/></svg>
+              Triangle
+            </button>
+            <button class="route-btn" data-route="Square" onclick="selectRoute(this)">
+              <svg width="36" height="22"><rect x="6" y="4" width="24" height="14" fill="none" stroke="#174B6E" stroke-width="2.2"/></svg>
+              Rectangle
+            </button>
+          </div>
+          <button class="band-cta" onclick="startSwim()">Start Supervised Swim</button>
+        </div>
+
+        <!-- Step 2: Live Cue -->
+        <div id="bandSwimView" style="display:none;">
+          <div class="cue-display">
+            <div class="cue-arrow" id="cueArrow">↰</div>
+            <div class="cue-text">
+              <strong id="cueMain">Turn left</strong>
+              <span id="cueSub">In 5 m · 2× Haptic Pulse</span>
+            </div>
+          </div>
+          <button class="band-cta" onclick="finishSwim()">Finish & Sync to Parent App</button>
+        </div>
+      </div>
+      <div class="strap"></div>
+    </div>
+
+    <div class="sim-controls">
+      <button class="sim-btn" onclick="triggerTurnCue()">Simulate Turn Cue (2× Pulse)</button>
+      <button class="sim-btn warn" onclick="toggleGpsLoss()">Toggle GPS-Loss Alert</button>
+    </div>
+
+    <div class="feedback-log" id="bandLog">
+      <b>Selected Route:</b> Triangle (30 m planned). Ready for shore briefing with parent before entering controlled calm water.
+    </div>
+  </section>
+
+  <!-- RIGHT: PARENT COMPANION APP -->
+  <section class="phone-wrap">
+    <div class="iphone">
+      <div class="iphone-screen">
+        <div class="notch"></div>
+        <div class="screen-body">
+          <!-- TAB 1: RECORDS -->
+          <div id="tab-records">
+            <div class="app-brand">SeaGuide</div>
+            <div class="app-title">Swim Records</div>
+            <div class="app-sub">Morning Training · Today · 08:10 · Synced via BLE</div>
+
+            <div class="card">
+              <div style="font-size:12px;font-weight:700;color:var(--teal);margin-bottom:4px;">Swim Summary</div>
+              <div class="stat-big">34 m</div>
+              <div style="font-size:11px;color:var(--muted);">Actual logged distance (Simulated GPS)</div>
+              <div class="stat-grid">
+                <div class="stat-item"><strong>03:20</strong><span>Duration</span></div>
+                <div class="stat-item"><strong>Training Area</strong><span>Controlled Shallow Bay</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="font-size:13px;font-weight:800;margin-bottom:6px;">Previous Swims</div>
+              <div class="list-row"><span>Training swim (Triangle)</span><b>34 m</b></div>
+              <div class="list-row"><span>Practice route (Line)</span><b>28 m</b></div>
+              <div class="list-row"><span>Shore warm-up</span><b>21 m</b></div>
+              <button class="primary-btn" onclick="switchTab('analysis')">Compare Planned vs. Actual Route →</button>
+            </div>
+          </div>
+
+          <!-- TAB 2: ANALYSIS -->
+          <div id="tab-analysis" style="display:none;">
+            <div class="app-brand">SeaGuide</div>
+            <div class="app-title">Route Comparison</div>
+            <div class="app-sub">Morning Training · Simulated GPS Drift Demo</div>
+
+            <div class="map-box">
+              <svg viewBox="0 0 280 150" width="100%">
+                <!-- Planned Triangle -->
+                <polygon points="140,22 65,124 215,124" fill="none" stroke="#092944" stroke-width="2" stroke-dasharray="5,4"/>
+                <!-- Actual Drifted Track -->
+                <path d="M 65,124 Q 95,62 140,22 Q 192,50 228,118 Q 145,134 65,124" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+                <circle cx="96" cy="70" r="6" fill="#F4B942" stroke="#092944" stroke-width="1.5"/>
+                <text x="52" y="65" font-size="9" font-weight="700" fill="#092944">01 First drift</text>
+                <circle cx="222" cy="108" r="6" fill="#EF4444" stroke="#fff" stroke-width="1.5"/>
+                <text x="176" y="96" font-size="9" font-weight="700" fill="#092944">02 Widest (+4m)</text>
+              </svg>
+              <div class="map-legend">
+                <span>--- Planned (30 m)</span>
+                <span>— Actual (34 m)</span>
+                <span>±3–5m GPS</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="stat-grid" style="margin-top:0;">
+                <div class="stat-item"><strong>30 m</strong><span>Planned Route</span></div>
+                <div class="stat-item"><strong>34 m</strong><span>Actual Route (+4 m)</span></div>
+                <div class="stat-item"><strong>03:20</strong><span>Duration</span></div>
+                <div class="stat-item"><strong>Calm Bay</strong><span>Controlled Zone</span></div>
+              </div>
+              <button class="primary-btn" onclick="runRuleCheck()">Run Rule-Based Check</button>
+              <div class="rule-box" id="ruleBox">
+                <b>Rule-Based Drift Summary:</b><br/>
+                • Max lateral offset: <b>4.2 m</b> seaward of planned leg B–C.<br/>
+                • <i>Safety Boundary:</i> Route deviation illustrates lateral drift for family reflection — <b>not live rip-current detection</b>.
+                <button class="primary-btn" style="margin-top:8px;background:#1F8A5B;" onclick="switchTab('review')">Open 3-Card Family Review →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: FAMILY REVIEW -->
+          <div id="tab-review" style="display:none;">
+            <div class="review-hero">
+              <div>
+                <div style="font-size:10px;font-weight:700;opacity:0.85;">SeaGuide</div>
+                <h3>Family Review</h3>
+                <p>3-step shore reflection together</p>
+              </div>
+              <div style="font-size:34px;">🦭</div>
+            </div>
+
+            <div class="progress-dots">
+              <span id="dot1" class="active"></span>
+              <span id="dot2"></span>
+              <span id="dot3"></span>
+            </div>
+
+            <!-- Card 1 -->
+            <div class="card" id="card1">
+              <div style="font-size:11px;font-weight:700;color:var(--teal);">Card 1 of 3</div>
+              <div style="font-size:16px;font-weight:800;margin:4px 0;">Where did you plan to turn?</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Tap a turn point (A, B, or C) on the route map.</div>
+              <div class="map-box" style="padding:8px;">
+                <svg viewBox="0 0 260 130" width="100%">
+                  <polygon points="130,20 55,108 205,108" fill="rgba(255,255,255,0.2)" stroke="#092944" stroke-width="2" stroke-dasharray="4,4"/>
+                  <g style="cursor:pointer" onclick="pickPoint('A')"><circle cx="55" cy="108" r="13" fill="#fff" stroke="#092944" stroke-width="2"/><text x="51" y="112" font-size="12" font-weight="800" fill="#092944">A</text></g>
+                  <g style="cursor:pointer" onclick="pickPoint('B')"><circle cx="130" cy="20" r="13" fill="#fff" stroke="#092944" stroke-width="2"/><text x="126" y="24" font-size="12" font-weight="800" fill="#092944">B</text></g>
+                  <g style="cursor:pointer" onclick="pickPoint('C')"><circle cx="205" cy="108" r="13" fill="#fff" stroke="#092944" stroke-width="2"/><text x="201" y="112" font-size="12" font-weight="800" fill="#092944">C</text></g>
+                </svg>
+              </div>
+              <div id="card1Feedback" style="font-size:12px;color:var(--teal);min-height:18px;font-weight:600;"></div>
+              <button class="primary-btn" onclick="goCard(2)">Next Card →</button>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="card" id="card2" style="display:none;">
+              <div style="font-size:11px;font-weight:700;color:var(--teal);">Card 2 of 3</div>
+              <div style="font-size:16px;font-weight:800;margin:4px 0;">Did you notice the drift?</div>
+              <div style="font-size:12px;color:var(--muted);">Even when water looks calm, gentle currents can slowly carry swimmers off their planned path.</div>
+              <div class="choice-row">
+                <button class="choice-btn" onclick="pickDrift(this, 'Great observation! Noticing gradual drift early helps you check shore landmarks.')">I noticed</button>
+                <button class="choice-btn" onclick="pickDrift(this, 'That is completely normal—calm water hides drift, which is why we check landmarks with parents!')">I’m not sure</button>
+              </div>
+              <div id="card2Feedback" style="font-size:12px;color:var(--navy);margin-top:10px;line-height:1.45;"></div>
+              <button class="primary-btn" onclick="goCard(3)">Next Card →</button>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="card" id="card3" style="display:none;">
+              <div style="font-size:11px;font-weight:700;color:var(--teal);">Card 3 of 3</div>
+              <div style="font-size:16px;font-weight:800;margin:4px 0;">Why is drifting offshore risky?</div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px;">
+                A rip current flows away from shore through a calmer-looking gap. Swimming straight against it tires you out—always check with a lifeguard and stay in supervised zones.
+              </div>
+              <div style="background:#E8F5FC;border-radius:12px;padding:10px;font-size:12px;font-weight:700;color:#0E4D71;">
+                ✓ Key Cue: Look for calmer gaps between breaking waves before entering water.
+              </div>
+              <button class="primary-btn" style="background:#1F8A5B;" onclick="finishReview()">Finish Review ✓</button>
+            </div>
+          </div>
+
+          <!-- TAB 4: PROFILE -->
+          <div id="tab-profile" style="display:none;">
+            <div class="app-brand">SeaGuide</div>
+            <div class="app-title">Safety & Device</div>
+            <div class="app-sub">Parent supervision settings</div>
+            <div class="card">
+              <div class="list-row"><span>Armband BLE</span><b style="color:var(--safe);">Connected</b></div>
+              <div class="list-row"><span>GPS Mode</span><b>Surface Only (±3–5m)</b></div>
+              <div class="list-row"><span>Exception Fallback</span><b>Amber LED + Auto-save</b></div>
+              <div class="list-row"><span>Propeller Guard</span><b>Locked / Low-Speed</b></div>
+            </div>
+            <div class="card" style="background:#FEF9E7;font-size:12px;line-height:1.5;color:#78350F;">
+              <b>Safety Notice:</b> SeaGuide is an adult-supervised water-safety educational tool. It is <b>not a rescue device</b> and must never be used in live rip currents.
+            </div>
+          </div>
+        </div>
+
+        <nav class="tab-bar">
+          <button class="tab-btn active" id="nav-records" onclick="switchTab('records')"><span class="ico">📋</span>Records</button>
+          <button class="tab-btn" id="nav-analysis" onclick="switchTab('analysis')"><span class="ico">🗺️</span>Analysis</button>
+          <button class="tab-btn" id="nav-review" onclick="switchTab('review')"><span class="ico">💬</span>Review</button>
+          <button class="tab-btn" id="nav-profile" onclick="switchTab('profile')"><span class="ico">⚙️</span>Profile</button>
+        </nav>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  SeaGuide Interactive Prototype · Built from Portfolio Delivery P6 (`506:1195`) · Simulated GPS data for educational demonstration only.
+</footer>
+
+<script>
+  let selectedRoute = 'Triangle';
+  let gpsLost = false;
+
+  function selectRoute(btn) {
+    document.querySelectorAll('.route-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedRoute = btn.dataset.route;
+    document.getElementById('bandLog').innerHTML =
+      `<b>Selected Route:</b> ${selectedRoute} (planned on shore). Ready for parent-supervised practice.`;
+  }
+
+  function startSwim() {
+    document.getElementById('bandPlanView').style.display = 'none';
+    document.getElementById('bandSwimView').style.display = 'block';
+    document.getElementById('bandModeTag').textContent = 'Supervised Swim';
+    document.getElementById('bandLog').innerHTML =
+      `<b>Logging Surface GPS:</b> Swimming <b>${selectedRoute}</b> route in controlled calm water. Turn cues active.`;
+  }
+
+  function finishSwim() {
+    document.getElementById('bandPlanView').style.display = 'block';
+    document.getElementById('bandSwimView').style.display = 'none';
+    document.getElementById('bandModeTag').textContent = 'Synced ✓';
+    document.getElementById('bandLog').innerHTML =
+      `<b>BLE Sync Complete:</b> Route track transferred to Parent App. Open <b>Analysis</b> to run rule-based drift check.`;
+    switchTab('analysis');
+  }
+
+  function triggerTurnCue() {
+    const scr = document.getElementById('bandScreen');
+    scr.classList.add('pulse');
+    setTimeout(() => scr.classList.remove('pulse'), 600);
+    document.getElementById('bandLog').innerHTML =
+      `<b>Turn Cue Triggered:</b> 2× short haptic pulse + Amber LED flash → "Turn left in 5 m".`;
+  }
+
+  function toggleGpsLoss() {
+    gpsLost = !gpsLost;
+    const led = document.getElementById('ledStatus');
+    const txt = document.getElementById('ledText');
+    if (gpsLost) {
+      led.classList.add('amber');
+      txt.textContent = 'GPS Signal Lost · Amber LED';
+      document.getElementById('bandLog').innerHTML =
+        `<b>Exception Handling (SG-15):</b> Surface GPS briefly obstructed → Amber LED alert & local track auto-saved.`;
+    } else {
+      led.classList.remove('amber');
+      txt.textContent = 'GPS Ready · Green LED';
+      document.getElementById('bandLog').innerHTML =
+        `<b>GPS Restored:</b> Surface GPS lock resumed (±3–5m).`;
+    }
+  }
+
+  function switchTab(tab) {
+    ['records', 'analysis', 'review', 'profile'].forEach(t => {
+      document.getElementById('tab-' + t).style.display = (t === tab) ? 'block' : 'none';
+      document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+    });
+  }
+
+  function runRuleCheck() {
+    document.getElementById('ruleBox').classList.add('show');
+  }
+
+  function pickPoint(pt) {
+    document.getElementById('card1Feedback').textContent =
+      `Point ${pt} selected! Compare where you planned to turn vs. where the current drifted you.`;
+  }
+
+  function pickDrift(btn, msg) {
+    document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('card2Feedback').textContent = msg;
+  }
+
+  function goCard(n) {
+    [1, 2, 3].forEach(i => {
+      document.getElementById('card' + i).style.display = (i === n) ? 'block' : 'none';
+      document.getElementById('dot' + i).classList.toggle('active', i <= n);
+    });
+  }
+
+  function finishReview() {
+    alert('Family Review Complete! Great job learning how to spot calm-looking rip current gaps.');
+    goCard(1);
+    switchTab('records');
+  }
+</script>
+</body>
+</html>

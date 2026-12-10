@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interactive Portfolio Prototypes — SeaGuide & Wetland Breath</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Roboto", "Inter", sans-serif; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(150deg, #EAF4FA 0%, #F7FAF8 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+    color: #0F2942;
+  }
+  h1 { font-size: 28px; font-weight: 800; margin-bottom: 6px; text-align: center; }
+  p.sub { color: #5A7184; font-size: 14px; margin-bottom: 28px; text-align: center; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 720px;
+  }
+  a.card {
+    text-decoration: none;
+    color: inherit;
+    background: #fff;
+    border-radius: 22px;
+    padding: 24px;
+    border: 1px solid #D7E6EE;
+    box-shadow: 0 12px 28px rgba(15,41,66,0.06);
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: block;
+  }
+  a.card:hover { transform: translateY(-3px); box-shadow: 0 18px 36px rgba(15,41,66,0.10); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+  .sea { background: #DFF1FA; color: #0E4D71; }
+  .wet { background: #E4F3E7; color: #1C5C2E; }
+  h2 { font-size: 20px; margin-bottom: 6px; }
+  p.desc { font-size: 13px; color: #5A7184; line-height: 1.5; margin-bottom: 14px; }
+  .cta { font-size: 13px; font-weight: 700; color: #1B5E86; }
+</style>
+</head>
+<body>
+  <h1>Interactive Portfolio Prototypes</h1>
+  <p class="sub">Click either project below to test the live UI & hardware interaction demo</p>
+  <div class="cards">
+    <a class="card" href="./seaguide/index.html">
+      <span class="tag sea">Project 01 · Water Safety Education</span>
+      <h2>SeaGuide Prototype</h2>
+      <p class="desc">Child Training Armband (shore route plan, LED/haptic turn cues, GPS-loss alert) + Parent Companion App (Swim Records, Route Comparison, Rule-Based Check & 3-Card Family Review).</p>
+      <span class="cta">Launch SeaGuide Demo →</span>
+    </a>
+    <a class="card" href="./wetland-breath/index.html">
+      <span class="tag wet">Project 02 · Art Education & HCI</span>
+      <h2>Wetland Breath Controller</h2>
+      <p class="desc">Child-safe ESP32 dual-pump breathing waveform Web UI with Water / Plants / Bird motion-mapping presets and real-time TPU inflatable membrane visualizer.</p>
+      <span class="cta">Launch Wetland Breath Demo →</span>
+    </a>
+  </div>
+</body>
+</html>
