@@ -2,9 +2,24 @@ import { WetlandScene } from './scene.js';
 import { WetlandAudio } from './audio.js';
 
 const PRESETS = {
-  water:  { period: 3.0, pwm: 60, name: 'Water · Radial Swell' },
-  plants: { period: 6.0, pwm: 40, name: 'Plants · Petal Unfold' },
-  bird:   { period: 1.5, pwm: 80, name: 'Bird · Wing Lift' }
+  water: {
+    period: 3.0,
+    pwm: 60,
+    name: 'Water · Radial Swell',
+    points: [0.22, 0.85, 0.42, 0.92, 0.36, 0.74, 0.22]
+  },
+  plants: {
+    period: 6.0,
+    pwm: 40,
+    name: 'Plants · Petal Unfold',
+    points: [0.10, 0.36, 0.78, 0.96, 0.84, 0.38, 0.10]
+  },
+  bird: {
+    period: 1.5,
+    pwm: 80,
+    name: 'Bird · Wing Lift',
+    points: [0.14, 0.96, 0.20, 0.96, 0.18, 0.92, 0.14]
+  }
 };
 
 const state = {
@@ -13,7 +28,10 @@ const state = {
   pwm: 60,
   playing: true,
   holding: false,
-  phase: 0,
+  cyclePos: 0, // 0..1 across editable curve
+  points: [...PRESETS.water.points],
+  dragIdx: -1,
+  hoverIdx: -1,
   breath: 0.25, // 0..1 normalized chamber inflation
   prevBreath: 0.25,
   discovered: new Set(['water'])
@@ -31,6 +49,7 @@ const pwmSlider = document.getElementById('pwmSlider');
 const periodVal = document.getElementById('periodVal');
 const pwmVal = document.getElementById('pwmVal');
 const playBtn = document.getElementById('playBtn');
+const resetCurveBtn = document.getElementById('resetCurveBtn');
 const holdBtn = document.getElementById('holdBtn');
 const soundBtn = document.getElementById('soundBtn');
 const camResetBtn = document.getElementById('camResetBtn');
@@ -47,6 +66,108 @@ const miniWave = document.getElementById('miniWave');
 const waveCtx = miniWave.getContext('2d');
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 22; // 138.23
+const PAD_X = 14;
+const PAD_Y = 12;
+
+// Smooth Catmull-Rom interpolation across control points (t in [0, 1])
+function sampleCurve(t) {
+  const pts = state.points;
+  const n = pts.length - 1;
+  const scaled = Math.max(0, Math.min(0.9999, t)) * n;
+  const i = Math.floor(scaled);
+  const f = scaled - i;
+
+  const p0 = pts[Math.max(0, i - 1)];
+  const p1 = pts[i];
+  const p2 = pts[Math.min(n, i + 1)];
+  const p3 = pts[Math.min(n, i + 2)];
+
+  const f2 = f * f;
+  const f3 = f2 * f;
+  const v = 0.5 * (
+    (2 * p1) +
+    (-p0 + p2) * f +
+    (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 +
+    (-p0 + 3 * p1 - 3 * p2 + p3) * f3
+  );
+  return Math.max(0.04, Math.min(1.0, v));
+}
+
+// Convert between canvas coordinates and curve control points
+function getPointXY(idx) {
+  const W = miniWave.width;
+  const H = miniWave.height;
+  const x = PAD_X + (idx / (state.points.length - 1)) * (W - PAD_X * 2);
+  const y = H - PAD_Y - state.points[idx] * (H - PAD_Y * 2);
+  return { x, y };
+}
+
+function pointerToCanvas(e) {
+  const rect = miniWave.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * miniWave.width,
+    y: ((e.clientY - rect.top) / rect.height) * miniWave.height
+  };
+}
+
+function findNearestPoint(cx, cy) {
+  let best = -1;
+  let bestDist = 26; // generous touch/mouse hit radius
+  for (let i = 0; i < state.points.length; i++) {
+    const p = getPointXY(i);
+    const d = Math.hypot(cx - p.x, cy - p.y);
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+miniWave.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  miniWave.setPointerCapture(e.pointerId);
+  const { x, y } = pointerToCanvas(e);
+  let idx = findNearestPoint(x, y);
+  if (idx === -1) {
+    // Snap to closest horizontal slot so clicking anywhere on the curve immediately sculpts it!
+    const normX = Math.max(0, Math.min(1, (x - PAD_X) / (miniWave.width - PAD_X * 2)));
+    idx = Math.round(normX * (state.points.length - 1));
+  }
+  state.dragIdx = idx;
+  updateDraggedPoint(y);
+});
+
+miniWave.addEventListener('pointermove', (e) => {
+  const { x, y } = pointerToCanvas(e);
+  if (state.dragIdx !== -1) {
+    updateDraggedPoint(y);
+  } else {
+    state.hoverIdx = findNearestPoint(x, y);
+  }
+});
+
+function endDrag() {
+  state.dragIdx = -1;
+}
+miniWave.addEventListener('pointerup', endDrag);
+miniWave.addEventListener('pointercancel', endDrag);
+miniWave.addEventListener('pointerleave', () => { state.hoverIdx = -1; });
+
+function updateDraggedPoint(cy) {
+  const H = miniWave.height;
+  const val = Math.max(0.05, Math.min(1.0, (H - PAD_Y - cy) / (H - PAD_Y * 2)));
+  state.points[state.dragIdx] = val;
+  // Keep endpoints matched for seamless looping
+  if (state.dragIdx === 0) state.points[state.points.length - 1] = val;
+  if (state.dragIdx === state.points.length - 1) state.points[0] = val;
+}
+
+// Reset curve button
+resetCurveBtn.addEventListener('click', () => {
+  state.points = [...PRESETS[state.preset].points];
+  audio.playChime(659.25, 0.45);
+});
 
 // Preset switching
 document.querySelectorAll('.rune-btn').forEach(btn => {
@@ -55,6 +176,7 @@ document.querySelectorAll('.rune-btn').forEach(btn => {
     state.preset = key;
     state.period = PRESETS[key].period;
     state.pwm = PRESETS[key].pwm;
+    state.points = [...PRESETS[key].points];
     state.playing = true;
     playBtn.textContent = '⏸';
 
@@ -74,11 +196,11 @@ document.querySelectorAll('.rune-btn').forEach(btn => {
       state.discovered.add(key);
       questCount.textContent = `${state.discovered.size} / 3`;
       if (state.discovered.size === 3) {
-        questText.textContent = '✦ All 3 Wetland Breath forms discovered! Drag to explore or Hold to Breathe.';
+        questText.textContent = '✦ All 3 Wetland Breath forms discovered! Drag curve nodes or Hold to Breathe.';
         wetlandScene.triggerBurst();
         audio.playDiscoveryChord();
       } else {
-        questText.textContent = `Switched to ${PRESETS[key].name} — try discovering the remaining form!`;
+        questText.textContent = `Switched to ${PRESETS[key].name} — drag the curve nodes to sculpt its breath!`;
       }
     }
   });
@@ -135,38 +257,84 @@ teleToggleBtn.addEventListener('click', () => {
   teleToggleBtn.classList.toggle('active', open);
 });
 
-function drawMiniWave() {
+function drawEditableCurve() {
   const W = miniWave.width;
   const H = miniWave.height;
   waveCtx.clearRect(0, 0, W, H);
 
-  // Center guide
-  waveCtx.strokeStyle = 'rgba(229, 200, 123, 0.22)';
+  // Subtle horizontal grid lines
+  waveCtx.strokeStyle = 'rgba(229, 200, 123, 0.14)';
+  waveCtx.lineWidth = 1;
   waveCtx.setLineDash([3, 3]);
   waveCtx.beginPath();
-  waveCtx.moveTo(0, H / 2);
-  waveCtx.lineTo(W, H / 2);
+  waveCtx.moveTo(PAD_X, H / 2);
+  waveCtx.lineTo(W - PAD_X, H / 2);
   waveCtx.stroke();
   waveCtx.setLineDash([]);
 
-  const amp = (H * 0.36) * (state.pwm / 85);
+  // Filled gradient under sculpted curve
+  const grad = waveCtx.createLinearGradient(0, PAD_Y, 0, H - PAD_Y);
+  grad.addColorStop(0, 'rgba(110, 242, 197, 0.30)');
+  grad.addColorStop(1, 'rgba(110, 242, 197, 0.02)');
+
+  const steps = 80;
   waveCtx.beginPath();
-  for (let x = 0; x <= W; x++) {
-    const t = (x / W) * Math.PI * 4 - state.phase;
-    const y = H / 2 - Math.sin(t) * amp;
-    if (x === 0) waveCtx.moveTo(x, y);
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    const x = PAD_X + t * (W - PAD_X * 2);
+    const v = sampleCurve(t);
+    const y = H - PAD_Y - v * (H - PAD_Y * 2);
+    if (s === 0) waveCtx.moveTo(x, y);
+    else waveCtx.lineTo(x, y);
+  }
+  waveCtx.lineTo(W - PAD_X, H - PAD_Y);
+  waveCtx.lineTo(PAD_X, H - PAD_Y);
+  waveCtx.closePath();
+  waveCtx.fillStyle = grad;
+  waveCtx.fill();
+
+  // Glowing curve stroke
+  waveCtx.beginPath();
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    const x = PAD_X + t * (W - PAD_X * 2);
+    const v = sampleCurve(t);
+    const y = H - PAD_Y - v * (H - PAD_Y * 2);
+    if (s === 0) waveCtx.moveTo(x, y);
     else waveCtx.lineTo(x, y);
   }
   waveCtx.strokeStyle = state.holding ? '#E5C87B' : '#6EF2C5';
-  waveCtx.lineWidth = 2.2;
+  waveCtx.lineWidth = 2.4;
   waveCtx.stroke();
 
-  // Live dot
-  const dotY = H - 6 - state.breath * (H - 12);
+  // Live playhead beam + glowing dot
+  const playX = PAD_X + state.cyclePos * (W - PAD_X * 2);
+  const playV = sampleCurve(state.cyclePos);
+  const playY = H - PAD_Y - playV * (H - PAD_Y * 2);
+  waveCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  waveCtx.lineWidth = 1.2;
+  waveCtx.beginPath();
+  waveCtx.moveTo(playX, PAD_Y - 4);
+  waveCtx.lineTo(playX, H - PAD_Y + 4);
+  waveCtx.stroke();
+
   waveCtx.fillStyle = '#FFFFFF';
   waveCtx.beginPath();
-  waveCtx.arc(W / 2, dotY, 3.8, 0, Math.PI * 2);
+  waveCtx.arc(playX, playY, 4.2, 0, Math.PI * 2);
   waveCtx.fill();
+
+  // Draggable control point handles
+  for (let i = 0; i < state.points.length; i++) {
+    const { x, y } = getPointXY(i);
+    const active = i === state.dragIdx || i === state.hoverIdx;
+    waveCtx.beginPath();
+    waveCtx.arc(x, y, active ? 6.5 : 4.5, 0, Math.PI * 2);
+    waveCtx.fillStyle = active ? '#E5C87B' : '#132A24';
+    waveCtx.fill();
+    waveCtx.lineWidth = 2;
+    waveCtx.strokeStyle = active ? '#FFFFFF' : '#E5C87B';
+    waveCtx.stroke();
+  }
 }
 
 // Main animation loop
@@ -176,17 +344,15 @@ function tick(now) {
   last = now;
   state.prevBreath = state.breath;
 
-  const maxTarget = state.pwm / 85; // normalized max pressure cap
+  const maxTarget = state.pwm / 85;
 
   if (state.holding) {
-    // Manual pump inflation toward safe cap
     state.breath = Math.min(maxTarget, state.breath + dt * 0.95);
   } else if (state.playing) {
-    state.phase += (dt / state.period) * Math.PI * 2;
-    const target = ((Math.sin(state.phase) + 1) / 2) * maxTarget;
-    state.breath += (target - state.breath) * Math.min(1, dt * 8.0);
+    state.cyclePos = (state.cyclePos + dt / state.period) % 1.0;
+    const target = sampleCurve(state.cyclePos) * maxTarget;
+    state.breath += (target - state.breath) * Math.min(1, dt * 10.0);
   } else {
-    // Gentle passive deflate when paused
     state.breath = Math.max(0.04, state.breath - dt * 0.55);
   }
 
@@ -224,7 +390,7 @@ function tick(now) {
   }
   pwmDuty.textContent = `${duty} / 255`;
 
-  drawMiniWave();
+  drawEditableCurve();
   audio.updateBreath(state.breath, vel);
   wetlandScene.update(dt, state.breath);
 

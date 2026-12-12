@@ -99,11 +99,17 @@
           </button>
         </div>
 
-        <!-- Mini Waveform + Rhythm/Power Sliders -->
+        <!-- Draggable Breath Curve + Rhythm/Power Sliders -->
         <div class="center-controls">
           <div class="wave-row">
-            <button class="play-mini" id="playBtn" title="Play / Pause Auto Breath">⏸</button>
-            <canvas id="miniWave" width="260" height="36"></canvas>
+            <div class="wave-actions">
+              <button class="play-mini" id="playBtn" title="Play / Pause Auto Breath">⏸</button>
+              <button class="play-mini" id="resetCurveBtn" title="Reset Curve to Preset">↺</button>
+            </div>
+            <div class="wave-canvas-wrap">
+              <canvas id="miniWave" width="360" height="68"></canvas>
+              <span class="wave-hint">Drag nodes to sculpt breath curve</span>
+            </div>
           </div>
           <div class="sliders-row">
             <div class="slider-item">
